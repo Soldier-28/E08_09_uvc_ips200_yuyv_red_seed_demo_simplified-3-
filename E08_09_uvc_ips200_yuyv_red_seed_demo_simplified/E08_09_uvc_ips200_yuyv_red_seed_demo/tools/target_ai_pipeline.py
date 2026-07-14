@@ -36,7 +36,7 @@ REMOTE_PATH_DEFAULT = "/home/root"
 REMOTE_USER_DEFAULT = "root"
 VIEWER_IP_DEFAULT = "192.168.5.33"
 VIEWER_PORT_DEFAULT = 19090
-LABELS_DEFAULT = ("supplies", "vehicle", "weapon")
+LABELS_DEFAULT = ("ambulance", "armoured", "explosive", "firearms", "first_aid_kit", "telescope")
 IMAGE_SIZE_DEFAULT = 60
 NORMALIZE_MEAN = (0.485, 0.456, 0.406)
 NORMALIZE_STD = (0.229, 0.224, 0.225)
@@ -315,22 +315,24 @@ def command_capture(args: argparse.Namespace) -> dict:
         "with_viewer": args.with_viewer,
         "viewer_ip": args.viewer_ip,
         "viewer_port": args.viewer_port,
+        "interactive": args.interactive,
         "counts": {},
     }
 
     print_info(f"采图会话目录: {layout.session_dir}")
     print_info(f"本地原始样本目录: {layout.raw_dir}")
 
-    for index, label in enumerate(labels, start=1):
-        input(
-            f"\n[{index}/{len(labels)}] 请把类别 {label} 放到镜头前，"
-            "确认板端和相机就绪后按回车开始采集..."
-        )
+    if args.interactive:
+        # 交互模式：一次性启动板端，用户通过键盘自由切换标签和启停。
+        print_info("交互式采集模式")
+        print_info("板端按键: 1-6 选标签 | Space 开始/暂停 | s 停止当前 | q 退出 | p 打印状态")
+        print_info(f"标签对照: 1=ambulance 2=armoured 3=explosive 4=firearms 5=first_aid_kit 6=telescope")
+        print_info("在板端终端中操作，完成后按 q 退出，PC 端将自动拉取所有样本。")
 
-        remote_raw_dir = f"{args.remote_capture_root}/raw/{label}"
+        remote_raw_root = f"{args.remote_capture_root}/raw"
         cleanup_command = (
             f"pkill -f '{args.program_name}' >/dev/null 2>&1 || true; "
-            f"rm -rf '{remote_raw_dir}' && mkdir -p '{remote_raw_dir}'"
+            f"mkdir -p '{remote_raw_root}'"
         )
         ssh_run(args.remote_user, args.remote_ip, cleanup_command)
 
@@ -339,11 +341,10 @@ def command_capture(args: argparse.Namespace) -> dict:
             f"chmod +x '{args.program_name}'",
             (
                 f"./'{args.program_name}'"
-                f" --capture-target-samples"
+                f" --interactive-capture"
                 f" --capture-step {args.capture_step}"
                 f" --capture-interval-ms {args.capture_interval_ms}"
                 f" --capture-max {args.per_label_max}"
-                f" --capture-target-label {label}"
                 f" --crop-bottom-rows {args.crop_bottom_rows}"
                 f" --target-ai-model-prefix {args.model_prefix}"
                 f" --no-control-thread"
@@ -363,19 +364,84 @@ def command_capture(args: argparse.Namespace) -> dict:
             remote_program_command[-1] += f" --auto-exposure 0 --exposure {args.manual_exposure}"
 
         remote_command = " && ".join(remote_program_command)
-        log_path = layout.logs_dir / f"{label}.log"
+        log_path = layout.logs_dir / "interactive_capture.log"
         exit_code = stream_ssh_process(args.remote_user, args.remote_ip, remote_command, log_path)
-        if exit_code != 0:
-            raise RuntimeError(f"类别 {label} 的远程采图失败，退出码 {exit_code}")
+        if exit_code != 0 and exit_code != -15:  # SIGTERM is expected for interactive exit
+            print_warn(f"交互采图退出码 {exit_code}，继续拉取已保存的样本")
 
-        local_label_dir = layout.raw_dir / label
-        if local_label_dir.exists():
-            shutil.rmtree(local_label_dir)
-        ensure_dir(local_label_dir)
-        scp_pull_dir(args.remote_user, args.remote_ip, remote_raw_dir, local_label_dir)
-        image_count = len(list_images(local_label_dir))
-        manifest["counts"][label] = image_count
-        print_info(f"{label} 采图完成，本地已获取 {image_count} 张图片")
+        # 拉取所有标签目录。
+        for label in labels:
+            remote_label_dir = f"{remote_raw_root}/{label}"
+            local_label_dir = layout.raw_dir / label
+            if local_label_dir.exists():
+                shutil.rmtree(local_label_dir)
+            ensure_dir(local_label_dir)
+            try:
+                scp_pull_dir(args.remote_user, args.remote_ip, remote_label_dir, local_label_dir)
+                image_count = len(list_images(local_label_dir))
+            except Exception:
+                print_warn(f"{label} 拉取失败或目录为空，跳过")
+                image_count = 0
+            manifest["counts"][label] = image_count
+            print_info(f"{label}: {image_count} 张图片")
+
+    else:
+        # 传统模式：逐标签顺序采集。
+        for index, label in enumerate(labels, start=1):
+            input(
+                f"\n[{index}/{len(labels)}] 请把类别 {label} 放到镜头前，"
+                "确认板端和相机就绪后按回车开始采集..."
+            )
+
+            remote_raw_dir = f"{args.remote_capture_root}/raw/{label}"
+            cleanup_command = (
+                f"pkill -f '{args.program_name}' >/dev/null 2>&1 || true; "
+                f"rm -rf '{remote_raw_dir}' && mkdir -p '{remote_raw_dir}'"
+            )
+            ssh_run(args.remote_user, args.remote_ip, cleanup_command)
+
+            remote_program_command = [
+                f"cd '{args.remote_path}'",
+                f"chmod +x '{args.program_name}'",
+                (
+                    f"./'{args.program_name}'"
+                    f" --capture-target-samples"
+                    f" --capture-step {args.capture_step}"
+                    f" --capture-interval-ms {args.capture_interval_ms}"
+                    f" --capture-max {args.per_label_max}"
+                    f" --capture-target-label {label}"
+                    f" --crop-bottom-rows {args.crop_bottom_rows}"
+                    f" --target-ai-model-prefix {args.model_prefix}"
+                    f" --no-control-thread"
+                ),
+            ]
+            if args.with_viewer:
+                remote_program_command[-1] += (
+                    f" --viewer-ip {args.viewer_ip}"
+                    f" --viewer-port {args.viewer_port}"
+                )
+            else:
+                remote_program_command[-1] += " --no-viewer"
+
+            if args.auto_exposure:
+                remote_program_command[-1] += " --auto-exposure 1"
+            else:
+                remote_program_command[-1] += f" --auto-exposure 0 --exposure {args.manual_exposure}"
+
+            remote_command = " && ".join(remote_program_command)
+            log_path = layout.logs_dir / f"{label}.log"
+            exit_code = stream_ssh_process(args.remote_user, args.remote_ip, remote_command, log_path)
+            if exit_code != 0:
+                raise RuntimeError(f"类别 {label} 的远程采图失败，退出码 {exit_code}")
+
+            local_label_dir = layout.raw_dir / label
+            if local_label_dir.exists():
+                shutil.rmtree(local_label_dir)
+            ensure_dir(local_label_dir)
+            scp_pull_dir(args.remote_user, args.remote_ip, remote_raw_dir, local_label_dir)
+            image_count = len(list_images(local_label_dir))
+            manifest["counts"][label] = image_count
+            print_info(f"{label} 采图完成，本地已获取 {image_count} 张图片")
 
     write_session_manifest(layout, manifest)
     print_info(f"采图完成，manifest 已写入: {layout.session_dir / 'session_manifest.json'}")
@@ -1022,6 +1088,11 @@ def main() -> int:
     )
     capture_parser.add_argument("--auto-exposure", action="store_true", help="采图时启用自动曝光")
     capture_parser.add_argument("--manual-exposure", type=int, default=120, help="手动曝光值")
+    capture_parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="交互式采集模式：键盘 1-6 切换标签，Space 启停，q 退出",
+    )
     capture_parser.set_defaults(func=command_capture)
 
     organize_parser = subparsers.add_parser("organize", help="把原始图整理为 train/val/test")

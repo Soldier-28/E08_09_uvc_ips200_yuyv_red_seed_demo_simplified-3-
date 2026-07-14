@@ -26,7 +26,9 @@
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <termios.h>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 namespace
@@ -40,7 +42,8 @@ namespace
     // Keep image cadence high enough for a smoother synced viewer while staying
     // under the measured board-side CPU headroom.
     constexpr uint32_t VIEWER_FRAME_STEP_DEFAULT = 1;
-    constexpr std::array<const char *, 3> kCaptureTargetLabels = {"supplies", "vehicle", "weapon"};
+    constexpr std::array<const char *, 6> kCaptureTargetLabels = {
+        "ambulance", "armoured", "explosive", "firearms", "first_aid_kit", "telescope"};
 
     struct system_cpu_sample
     {
@@ -409,6 +412,33 @@ namespace
      * 注意：当单次控制耗时过长时，会自动压缩休眠时间而不是补偿回放。
      * 副作用：会访问底盘控制链路、更新性能统计并驱动车辆执行。
      */
+    // 交互式采集：非阻塞读取单个按键。
+    // 返回读取到的字符，无输入时返回 0。
+    int poll_keyboard_input()
+    {
+        static bool initialized = false;
+        static struct termios orig_termios;
+
+        if (!initialized)
+        {
+            tcgetattr(STDIN_FILENO, &orig_termios);
+            struct termios raw = orig_termios;
+            raw.c_lflag &= static_cast<tcflag_t>(~(ICANON | ECHO));
+            raw.c_cc[VMIN] = 0;
+            raw.c_cc[VTIME] = 0;
+            tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+            initialized = true;
+        }
+
+        char ch = 0;
+        const ssize_t n = read(STDIN_FILENO, &ch, 1);
+        if (n <= 0)
+        {
+            return 0;
+        }
+        return static_cast<int>(ch);
+    }
+
     void print_usage(const char *program_name)
     {
         std::cout << "Usage: " << program_name << " [options]\n"
@@ -429,7 +459,9 @@ namespace
                   << "  --capture-step <n>        save one crop every n detections, default: 1\n"
                   << "  --capture-interval-ms <n> minimum interval between saved crops in milliseconds, default: 0(disabled)\n"
                   << "  --capture-max <n>         stop after saving n crop images, default: 0(unlimited)\n"
-                  << "  --capture-target-label <label>  assign captured samples to supplies|vehicle|weapon\n"
+                  << "  --capture-target-label <label>  assign captured samples to "
+                     "ambulance|armoured|explosive|firearms|first_aid_kit|telescope\n"
+                  << "  --interactive-capture        keyboard interactive capture mode (1-6:label Space:start/pause s:stop q:quit)\n"
                   << "  --no-control-thread       disable car control thread for pure vision benchmark\n"
                   << "  --no-target-detect        disable red target detection for stability benchmark\n"
                   << "  --dump-target-prefix <p>  dump one raw frame/mask/crop for target debug\n"
@@ -502,10 +534,11 @@ int main(int argc, char *argv[])
     uint32_t target_ai_openmp_blocktime =
         static_cast<uint32_t>(std::max(0, TinyClassifier_GetOpenmpBlocktime()));
     bool enable_target_sample_capture = false;
+    bool enable_interactive_capture = false;
     uint32_t target_sample_capture_step = 1U;
     uint32_t target_sample_capture_interval_ms = 0U;
     uint32_t target_sample_capture_max = 0U;
-    std::string target_sample_capture_label = "weapon";
+    std::string target_sample_capture_label = "first_aid_kit";
     std::string dump_target_prefix;
 
     // -------------------- 2. 解析命令行参数 --------------------
@@ -769,9 +802,14 @@ int main(int argc, char *argv[])
 
             if (!parse_capture_target_label(argv[++arg_index], target_sample_capture_label))
             {
-                std::cerr << "invalid --capture-target-label value, use supplies|vehicle|weapon" << std::endl;
+                std::cerr << "invalid --capture-target-label value, use ambulance|armoured|explosive|firearms|first_aid_kit|telescope" << std::endl;
                 return -1;
             }
+        }
+        else if ("--interactive-capture" == current_arg)
+        {
+            enable_interactive_capture = true;
+            enable_target_sample_capture = true;
         }
         else if ("--no-control-thread" == current_arg)
         {
@@ -1118,9 +1156,87 @@ int main(int argc, char *argv[])
         ++frame_id;
 
         const auto now = std::chrono::steady_clock::now();
-        if (enable_target_sample_capture && target_is_sample_capture_complete())
+        // 交互式采集：键盘控制启停、切换标签、退出。
+        if (enable_interactive_capture)
         {
-            // 样本采够后允许自动收尾退出。
+            static int interactive_selected_label = -1;
+            static bool interactive_capture_active = false;
+
+            const int key = poll_keyboard_input();
+            if (key > 0)
+            {
+                if (key >= '1' && key <= '6')
+                {
+                    const int new_label = key - '1';
+                    interactive_selected_label = new_label;
+                    target_sample_capture_label = kCaptureTargetLabels[static_cast<size_t>(new_label)];
+                    target_set_sample_capture_label(target_sample_capture_label.c_str());
+                    target_reset_sample_capture_count();
+                    target_set_sample_capture_paused(true);
+                    interactive_capture_active = false;
+                    std::cout << "\n[interactive] 已选择标签: " << target_sample_capture_label
+                              << " (按 Space 开始采集)" << std::endl;
+                }
+                else if (key == ' ')
+                {
+                    if (interactive_selected_label < 0)
+                    {
+                        std::cout << "\n[interactive] 请先按 1-6 选择标签" << std::endl;
+                    }
+                    else
+                    {
+                        interactive_capture_active = !interactive_capture_active;
+                        target_set_sample_capture_paused(!interactive_capture_active);
+                        if (interactive_capture_active)
+                        {
+                            std::cout << "\n[interactive] 开始采集 " << target_sample_capture_label
+                                      << " (已保存 " << target_get_sample_capture_saved_count()
+                                      << " 张，按 Space 暂停)" << std::endl;
+                        }
+                        else
+                        {
+                            std::cout << "\n[interactive] 已暂停 " << target_sample_capture_label
+                                      << " (已保存 " << target_get_sample_capture_saved_count()
+                                      << " 张，按 Space 继续)" << std::endl;
+                        }
+                    }
+                }
+                else if (key == 's')
+                {
+                    target_set_sample_capture_paused(true);
+                    interactive_capture_active = false;
+                    std::cout << "\n[interactive] 停止采集 " << target_sample_capture_label
+                              << " (共保存 " << target_get_sample_capture_saved_count()
+                              << " 张)" << std::endl;
+                }
+                else if (key == 'q')
+                {
+                    std::cout << "\n[interactive] 用户退出" << std::endl;
+                    g_running = 0;
+                }
+                else if (key == 'p')
+                {
+                    std::cout << "\n[interactive] 当前标签: "
+                              << (interactive_selected_label >= 0 ? target_sample_capture_label.c_str() : "未选择")
+                              << " 状态: " << (interactive_capture_active ? "采集中" : "已暂停")
+                              << " 已保存: " << target_get_sample_capture_saved_count()
+                              << " 上限: " << target_sample_capture_max << std::endl;
+                }
+            }
+
+            // 检测是否达到当前标签上限。
+            if (interactive_capture_active && target_is_sample_capture_complete())
+            {
+                std::cout << "\n[interactive] " << target_sample_capture_label
+                          << " 已达上限 " << target_get_sample_capture_saved_count()
+                          << " 张，请选择新标签或按 q 退出" << std::endl;
+                target_set_sample_capture_paused(true);
+                interactive_capture_active = false;
+            }
+        }
+        else if (enable_target_sample_capture && target_is_sample_capture_complete())
+        {
+            // 非交互模式：样本采够后自动退出。
             std::cout << "[capture] complete saved=" << target_get_sample_capture_saved_count()
                       << " label=" << target_sample_capture_label << std::endl;
             g_running = 0;

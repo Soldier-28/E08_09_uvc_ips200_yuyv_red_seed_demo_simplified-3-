@@ -76,11 +76,21 @@ namespace
     // Publish the sampled RGB ROI to the viewer path. The ROI is small, so this
     // extra memcpy is cheap and avoids sending an all-zero RGB buffer.
     constexpr bool kTargetPublishRgbCropToGlobal = true;
-    // 绕行决策参数。
-    // TinyClassifier 的 class_id 直接作为模型 id 使用：0 右绕，1 直行，2 左。
-    constexpr int kTargetBypassLeftModelId = 2;
-    constexpr int kTargetBypassRightModelId = 0;
-    constexpr int kTargetBypassStraightModelId = 1;
+    // 绕行决策参数：标签名 → 绕行方向映射表。
+    // 多个子类别可以映射到同一绕行策略。
+    struct LabelBypassMapping
+    {
+        const char *label;
+        target_bypass_turn_dir_e turn_dir;
+    };
+    constexpr LabelBypassMapping kLabelBypassMap[] = {
+        {"ambulance",     BYPASS_TURN_NONE},   // vehicle → 直行
+        {"armoured",      BYPASS_TURN_NONE},   // vehicle → 直行
+        {"explosive",     BYPASS_TURN_LEFT},   // weapons → 左绕
+        {"firearms",      BYPASS_TURN_LEFT},   // weapons → 左绕
+        {"first_aid_kit", BYPASS_TURN_RIGHT},  // supplies → 右绕
+        {"telescope",     BYPASS_TURN_RIGHT},  // supplies → 右绕
+    };
     constexpr int kTargetDetectStableFramesRequired = 2;
     constexpr int kTargetLostFramesTolerance = 3;
     constexpr bool kTargetEnableFastSteerBoost = false;
@@ -90,6 +100,7 @@ namespace
     std::string g_target_debug_dump_prefix;
     bool g_target_debug_dump_pending = false;
     std::atomic<bool> g_target_sample_capture_enabled{false};
+    std::atomic<bool> g_target_sample_capture_paused{false};
     std::atomic<uint32_t> g_target_sample_capture_every_n{1U};
     std::atomic<uint32_t> g_target_sample_capture_interval_ms{0U};
     std::atomic<uint32_t> g_target_sample_capture_max_images{0U};
@@ -148,18 +159,19 @@ namespace
      */
     target_bypass_turn_dir_e resolve_bypass_turn_dir()
     {
-        const int model_id = resolve_target_ai_model_id();
-        if (model_id == kTargetBypassLeftModelId)
-        {
-            return BYPASS_TURN_LEFT;
-        }
-        if (model_id == kTargetBypassRightModelId)
-        {
-            return BYPASS_TURN_RIGHT;
-        }
-        if (model_id == kTargetBypassStraightModelId)
+        // 检查 AI 结果是否有效。
+        if (!target_ai_valid || (target_ai_label[0] == '\0'))
         {
             return BYPASS_TURN_NONE;
+        }
+
+        // 根据标签名在映射表中查找对应的绕行策略。
+        for (size_t i = 0; i < (sizeof(kLabelBypassMap) / sizeof(kLabelBypassMap[0])); ++i)
+        {
+            if (std::strcmp(kLabelBypassMap[i].label, target_ai_label) == 0)
+            {
+                return kLabelBypassMap[i].turn_dir;
+            }
         }
         return BYPASS_TURN_NONE;
     }
@@ -1507,6 +1519,12 @@ namespace
             return;
         }
 
+        // 交互式采集暂停时跳过保存，但检测计数器仍正常推进。
+        if (g_target_sample_capture_paused.load(std::memory_order_relaxed))
+        {
+            return;
+        }
+
         const uint32_t detection_counter =
             g_target_sample_detection_counter.fetch_add(1U, std::memory_order_relaxed) + 1U;
         const uint32_t save_step = std::max(1U, g_target_sample_capture_every_n.load(std::memory_order_relaxed));
@@ -2477,6 +2495,24 @@ void target_set_sample_capture_label(const char *label)
         return;
     }
     g_target_sample_capture_label = label;
+}
+
+void target_set_sample_capture_paused(bool paused)
+{
+    g_target_sample_capture_paused.store(paused, std::memory_order_relaxed);
+}
+
+bool target_is_sample_capture_paused(void)
+{
+    return g_target_sample_capture_paused.load(std::memory_order_relaxed);
+}
+
+void target_reset_sample_capture_count(void)
+{
+    g_target_sample_saved_image_count.store(0U, std::memory_order_relaxed);
+    g_target_sample_detection_counter.store(0U, std::memory_order_relaxed);
+    g_target_sample_last_save_ms.store(0U, std::memory_order_relaxed);
+    g_target_sample_capture_completed.store(false, std::memory_order_relaxed);
 }
 
 /**

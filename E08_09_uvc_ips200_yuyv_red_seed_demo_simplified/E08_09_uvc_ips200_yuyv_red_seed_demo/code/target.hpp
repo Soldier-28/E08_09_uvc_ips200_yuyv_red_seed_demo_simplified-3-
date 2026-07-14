@@ -306,6 +306,28 @@ void target_set_sample_capture_max_images(uint32_t max_images);
  */
 void target_set_sample_capture_label(const char *label);
 /**
+ * 功能：暂停或恢复样本自动采集。
+ * 参数：
+ * - paused：`true` 表示暂停保存，`false` 表示恢复保存。
+ * 返回：无。
+ * 说明：暂停期间红色目标检测与 AI 分类仍正常运行，只是不写入文件。
+ */
+void target_set_sample_capture_paused(bool paused);
+/**
+ * 功能：查询样本采集当前是否处于暂停状态。
+ * 参数：无。
+ * 返回：`true` 表示采集已暂停。
+ * 说明：供外部交互式采集循环读取状态。
+ */
+bool target_is_sample_capture_paused(void);
+/**
+ * 功能：重置当前标签的样本采集计数器。
+ * 参数：无。
+ * 返回：无。
+ * 说明：切换标签时调用，将已保存数量和完成标志归零，以开始新一轮采集。
+ */
+void target_reset_sample_capture_count(void);
+/**
  * 功能：设置样本采集日志是否使用紧凑模式。
  * 参数：
  * - enabled：`true` 表示减少控制台输出冗余。
