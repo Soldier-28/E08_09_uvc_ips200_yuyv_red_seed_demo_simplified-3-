@@ -1161,6 +1161,7 @@ int main(int argc, char *argv[])
         {
             static int interactive_selected_label = -1;
             static bool interactive_capture_active = false;
+            static uint32_t interactive_image_start_count = 0;  // 当前图集开始时的总计数
 
             const int key = poll_keyboard_input();
             if (key > 0)
@@ -1174,8 +1175,9 @@ int main(int argc, char *argv[])
                     target_reset_sample_capture_count();
                     target_set_sample_capture_paused(true);
                     interactive_capture_active = false;
+                    interactive_image_start_count = 0;
                     std::cout << "\n[interactive] 已选择标签: " << target_sample_capture_label
-                              << " (按 Space 开始采集)" << std::endl;
+                              << " (按 Space 开始采集当前图集)" << std::endl;
                 }
                 else if (key == ' ')
                 {
@@ -1189,24 +1191,31 @@ int main(int argc, char *argv[])
                         target_set_sample_capture_paused(!interactive_capture_active);
                         if (interactive_capture_active)
                         {
-                            std::cout << "\n[interactive] 开始采集 " << target_sample_capture_label
-                                      << " (已保存 " << target_get_sample_capture_saved_count()
+                            interactive_image_start_count = target_get_sample_capture_saved_count();
+                            std::cout << "\n[interactive] ▶ 开始采集当前图集 " << target_sample_capture_label
+                                      << " (该标签已保存 " << interactive_image_start_count
                                       << " 张，按 Space 暂停)" << std::endl;
                         }
                         else
                         {
-                            std::cout << "\n[interactive] 已暂停 " << target_sample_capture_label
-                                      << " (已保存 " << target_get_sample_capture_saved_count()
+                            const uint32_t image_count =
+                                target_get_sample_capture_saved_count() - interactive_image_start_count;
+                            std::cout << "\n[interactive] ⏸ 已暂停 " << target_sample_capture_label
+                                      << " (当前图集 " << image_count << " 张，标签总计 "
+                                      << target_get_sample_capture_saved_count()
                                       << " 张，按 Space 继续)" << std::endl;
                         }
                     }
                 }
                 else if (key == 's')
                 {
+                    const uint32_t image_count =
+                        target_get_sample_capture_saved_count() - interactive_image_start_count;
                     target_set_sample_capture_paused(true);
                     interactive_capture_active = false;
-                    std::cout << "\n[interactive] 停止采集 " << target_sample_capture_label
-                              << " (共保存 " << target_get_sample_capture_saved_count()
+                    std::cout << "\n[interactive] ⏹ 停止采集 " << target_sample_capture_label
+                              << " (当前图集 " << image_count << " 张，标签总计 "
+                              << target_get_sample_capture_saved_count()
                               << " 张)" << std::endl;
                 }
                 else if (key == 'q')
@@ -1216,20 +1225,27 @@ int main(int argc, char *argv[])
                 }
                 else if (key == 'p')
                 {
-                    std::cout << "\n[interactive] 当前标签: "
+                    const uint32_t image_count =
+                        target_get_sample_capture_saved_count() - interactive_image_start_count;
+                    std::cout << "\n[interactive] 标签: "
                               << (interactive_selected_label >= 0 ? target_sample_capture_label.c_str() : "未选择")
-                              << " 状态: " << (interactive_capture_active ? "采集中" : "已暂停")
-                              << " 已保存: " << target_get_sample_capture_saved_count()
-                              << " 上限: " << target_sample_capture_max << std::endl;
+                              << " | 状态: " << (interactive_capture_active ? "采集中" : "已暂停")
+                              << " | 当前图集: " << image_count << " 张"
+                              << " | 标签总计: " << target_get_sample_capture_saved_count() << " 张"
+                              << " | 上限: " << target_sample_capture_max
+                              << std::endl;
                 }
             }
 
             // 检测是否达到当前标签上限。
             if (interactive_capture_active && target_is_sample_capture_complete())
             {
+                const uint32_t image_count =
+                    target_get_sample_capture_saved_count() - interactive_image_start_count;
                 std::cout << "\n[interactive] " << target_sample_capture_label
-                          << " 已达上限 " << target_get_sample_capture_saved_count()
-                          << " 张，请选择新标签或按 q 退出" << std::endl;
+                          << " 已达上限 (当前图集 " << image_count << " 张, 标签总计 "
+                          << target_get_sample_capture_saved_count()
+                          << " 张)，请选择新标签或按 q 退出" << std::endl;
                 target_set_sample_capture_paused(true);
                 interactive_capture_active = false;
             }
