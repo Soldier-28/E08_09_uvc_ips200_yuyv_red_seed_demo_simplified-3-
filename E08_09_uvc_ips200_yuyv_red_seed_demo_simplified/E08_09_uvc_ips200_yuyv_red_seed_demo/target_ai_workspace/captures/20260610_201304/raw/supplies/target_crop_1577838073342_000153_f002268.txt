@@ -1,0 +1,17 @@
+frame_id=2268
+assigned_label=supplies
+rect=128,147,16,26
+rect_x=128
+rect_y=147
+rect_w=16
+rect_h=26
+crop_w=80
+crop_h=73
+found=1
+target_roi_valid=1
+ai_attempted=1
+ai_model_ready=1
+ai_valid=0
+ai_class_id=0
+ai_label=supplies
+ai_confidence=0.8131

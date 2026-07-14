@@ -1,0 +1,14 @@
+{
+  "checkpoint_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/target_ai_workspace/captures/20260609_102847/training_runs/run_20260609_103201/best_model.pt",
+  "output_dir": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model",
+  "model_prefix": "tiny_classifier_fp32",
+  "param_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model/tiny_classifier_fp32.ncnn.param",
+  "bin_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model/tiny_classifier_fp32.ncnn.bin",
+  "labels_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model/tiny_classifier_labels.txt",
+  "labels": [
+    "supplies",
+    "vehicle",
+    "weapon"
+  ],
+  "image_size": 60
+}

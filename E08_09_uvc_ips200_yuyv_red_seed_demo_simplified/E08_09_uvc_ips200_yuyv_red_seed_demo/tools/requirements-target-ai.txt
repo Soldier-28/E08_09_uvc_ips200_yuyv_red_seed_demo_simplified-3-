@@ -1,0 +1,2 @@
+# 额外依赖目前为空。
+# setup_target_ai_env.sh 会单独安装 torch / torchvision CPU 版。

@@ -1,0 +1,141 @@
+{
+  "capture": {
+    "session_name": "20260609_102847",
+    "created_at": "2026-06-09T10:28:58",
+    "remote_ip": "172.20.10.9",
+    "remote_user": "root",
+    "remote_path": "/home/root",
+    "remote_capture_root": "/home/root/target_images",
+    "labels": [
+      "supplies",
+      "vehicle",
+      "weapon"
+    ],
+    "per_label_max": 200,
+    "capture_step": 1,
+    "capture_interval_ms": 150,
+    "crop_bottom_rows": 65,
+    "model_prefix": "tiny_classifier_fp32",
+    "with_viewer": true,
+    "viewer_ip": "172.20.10.7",
+    "viewer_port": 19090,
+    "counts": {
+      "supplies": 200,
+      "vehicle": 200,
+      "weapon": 200
+    }
+  },
+  "organize": {
+    "session_name": "20260609_102847",
+    "labels": [
+      "supplies",
+      "vehicle",
+      "weapon"
+    ],
+    "train_ratio": 0.7,
+    "val_ratio": 0.15,
+    "test_ratio": 0.15,
+    "seed": 20260423,
+    "counts": {
+      "supplies": {
+        "total": 200,
+        "train": 140,
+        "val": 30,
+        "test": 30
+      },
+      "vehicle": {
+        "total": 200,
+        "train": 140,
+        "val": 30,
+        "test": 30
+      },
+      "weapon": {
+        "total": 200,
+        "train": 140,
+        "val": 30,
+        "test": 30
+      }
+    }
+  },
+  "train": {
+    "session_name": "20260609_102847",
+    "run_dir": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/target_ai_workspace/captures/20260609_102847/training_runs/run_20260609_103201",
+    "checkpoint_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/target_ai_workspace/captures/20260609_102847/training_runs/run_20260609_103201/best_model.pt",
+    "labels": [
+      "supplies",
+      "vehicle",
+      "weapon"
+    ],
+    "image_size": 60,
+    "epochs": 10,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "device": "cpu",
+    "training_uses_batch_norm": true,
+    "batch_norm_folded_for_export": true,
+    "dataset_counts": {
+      "train": 420,
+      "val": 90,
+      "test": 90
+    },
+    "best_val_metrics": {
+      "loss": 0.050668440635005633,
+      "accuracy": 1.0,
+      "count": 90,
+      "confusion_matrix": [
+        [
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          30,
+          0
+        ],
+        [
+          0,
+          0,
+          30
+        ]
+      ]
+    },
+    "test_metrics": {
+      "loss": 0.06057673632684681,
+      "accuracy": 1.0,
+      "count": 90,
+      "confusion_matrix": [
+        [
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          30,
+          0
+        ],
+        [
+          0,
+          0,
+          30
+        ]
+      ]
+    }
+  },
+  "export": {
+    "checkpoint_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/target_ai_workspace/captures/20260609_102847/training_runs/run_20260609_103201/best_model.pt",
+    "output_dir": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model",
+    "model_prefix": "tiny_classifier_fp32",
+    "param_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model/tiny_classifier_fp32.ncnn.param",
+    "bin_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model/tiny_classifier_fp32.ncnn.bin",
+    "labels_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/model/tiny_classifier_labels.txt",
+    "labels": [
+      "supplies",
+      "vehicle",
+      "weapon"
+    ],
+    "image_size": 60
+  }
+}

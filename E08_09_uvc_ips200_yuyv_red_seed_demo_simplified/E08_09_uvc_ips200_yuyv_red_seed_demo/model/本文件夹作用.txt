@@ -1,0 +1,7 @@
+用于存放模型文件
+
+当前目录同时支持：
+- TFLite Micro 模型：`loong_cnn_model_simple.tflite`
+- NCNN 模型：`tiny_classifier_fp32.ncnn.param` + `tiny_classifier_fp32.ncnn.bin`
+
+`user/build.sh` 会把整个 `model/` 目录一起上传到板端 `/home/root/model/`。

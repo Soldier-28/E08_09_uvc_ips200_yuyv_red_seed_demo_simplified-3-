@@ -1,0 +1,16 @@
+zf_driver_pit
+[capture] start label=supplies step=1 interval_ms=150 max=200
+[capture] viewer=enabled ip=172.20.10.7 port=19090 frame_step=1 meta_step=1 crop_bottom_rows=65 target_ai_interval_ms=0
+[capture] save_dir=/home/root/target_images/raw/supplies/
+Fan (ESC) Initialized. Arming signal sent.
+[fan_pwm] esc1 set request=1500 us freq=0 duty=0 duty_max=0 actual_pulse=0 us
+[fan_pwm] esc1 set failed: duty_max=0
+find uvc camera Successfully. backend=V4L2 mmap, pixel_format=YUYV, capture_resolution=320x240, output_resolution=320x240, output_mode=direct_raw_yuyv
+get uvc width = 320
+get uvc height = 240
+get uvc fps = 90
+crop_bottom_rows : 65
+target detect step : 1 (per-frame async tracking, camera fps=90.000)
+[capture] complete saved=200 label=supplies
+~zf_driver_pit
+pit timer stop success, resource release ok

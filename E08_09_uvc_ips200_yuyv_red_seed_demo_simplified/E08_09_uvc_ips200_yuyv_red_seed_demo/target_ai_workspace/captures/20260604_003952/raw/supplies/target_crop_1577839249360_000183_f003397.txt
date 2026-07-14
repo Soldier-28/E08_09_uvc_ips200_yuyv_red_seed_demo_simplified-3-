@@ -1,0 +1,17 @@
+frame_id=3397
+assigned_label=supplies
+rect=153,135,38,16
+rect_x=153
+rect_y=135
+rect_w=38
+rect_h=16
+crop_w=80
+crop_h=54
+found=1
+target_roi_valid=1
+ai_attempted=1
+ai_model_ready=1
+ai_valid=1
+ai_class_id=1
+ai_label=vehicle
+ai_confidence=0.994329

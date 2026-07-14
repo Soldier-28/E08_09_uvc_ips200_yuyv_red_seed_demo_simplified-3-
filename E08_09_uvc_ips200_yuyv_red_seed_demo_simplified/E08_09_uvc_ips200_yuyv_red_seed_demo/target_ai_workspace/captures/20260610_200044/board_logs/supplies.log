@@ -1,0 +1,12 @@
+zf_driver_pit
+[capture] start label=supplies step=1 interval_ms=150 max=200
+[capture] viewer=enabled ip=172.20.10.7 port=19091 frame_step=1 meta_step=1 crop_bottom_rows=65 target_ai_interval_ms=0
+[capture] save_dir=/home/root/target_images/raw/supplies/
+Fan (ESC) Initialized. Arming signal sent.
+[fan_pwm] esc1 set request=1500 us freq=0 duty=0 duty_max=0 actual_pulse=0 us
+[fan_pwm] esc1 set failed: duty_max=0
+[ WARN:0@0.085] global cap.cpp:206 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+error: no find uvc camera .
+Camera Init Failed! Check USB connection.
+~zf_driver_pit
+pit timer stop success, resource release ok

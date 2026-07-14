@@ -1,0 +1,26 @@
+{
+  "session_name": "20260604_010625",
+  "created_at": "2026-06-04T01:06:44",
+  "remote_ip": "10.248.15.204",
+  "remote_user": "root",
+  "remote_path": "/home/root",
+  "remote_capture_root": "/home/root/target_images",
+  "labels": [
+    "supplies",
+    "vehicle",
+    "weapon"
+  ],
+  "per_label_max": 200,
+  "capture_step": 1,
+  "capture_interval_ms": 150,
+  "crop_bottom_rows": 65,
+  "model_prefix": "tiny_classifier_fp32",
+  "with_viewer": true,
+  "viewer_ip": "10.248.15.1",
+  "viewer_port": 19090,
+  "counts": {
+    "supplies": 200,
+    "vehicle": 200,
+    "weapon": 200
+  }
+}

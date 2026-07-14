@@ -1,0 +1,17 @@
+frame_id=2800
+assigned_label=vehicle
+rect=148,111,29,11
+rect_x=148
+rect_y=111
+rect_w=29
+rect_h=11
+crop_w=80
+crop_h=54
+found=1
+target_roi_valid=1
+ai_attempted=1
+ai_model_ready=1
+ai_valid=1
+ai_class_id=1
+ai_label=vehicle
+ai_confidence=0.994944

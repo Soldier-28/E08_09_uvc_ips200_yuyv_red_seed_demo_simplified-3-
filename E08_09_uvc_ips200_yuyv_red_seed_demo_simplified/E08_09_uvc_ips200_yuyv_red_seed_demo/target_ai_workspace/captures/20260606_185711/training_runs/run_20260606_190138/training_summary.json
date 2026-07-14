@@ -1,0 +1,67 @@
+{
+  "session_name": "20260606_185711",
+  "run_dir": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/target_ai_workspace/captures/20260606_185711/training_runs/run_20260606_190138",
+  "checkpoint_path": "/home/seekfree/test_hsv/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified(3)/E08_09_uvc_ips200_yuyv_red_seed_demo_simplified/E08_09_uvc_ips200_yuyv_red_seed_demo/target_ai_workspace/captures/20260606_185711/training_runs/run_20260606_190138/best_model.pt",
+  "labels": [
+    "supplies",
+    "vehicle",
+    "weapon"
+  ],
+  "image_size": 60,
+  "epochs": 25,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "device": "cpu",
+  "training_uses_batch_norm": true,
+  "batch_norm_folded_for_export": true,
+  "dataset_counts": {
+    "train": 420,
+    "val": 90,
+    "test": 90
+  },
+  "best_val_metrics": {
+    "loss": 0.09754918879932828,
+    "accuracy": 0.9666666666666667,
+    "count": 90,
+    "confusion_matrix": [
+      [
+        30,
+        0,
+        0
+      ],
+      [
+        0,
+        30,
+        0
+      ],
+      [
+        1,
+        2,
+        27
+      ]
+    ]
+  },
+  "test_metrics": {
+    "loss": 0.10798695683479309,
+    "accuracy": 0.9777777777777777,
+    "count": 90,
+    "confusion_matrix": [
+      [
+        30,
+        0,
+        0
+      ],
+      [
+        0,
+        30,
+        0
+      ],
+      [
+        0,
+        2,
+        28
+      ]
+    ]
+  }
+}

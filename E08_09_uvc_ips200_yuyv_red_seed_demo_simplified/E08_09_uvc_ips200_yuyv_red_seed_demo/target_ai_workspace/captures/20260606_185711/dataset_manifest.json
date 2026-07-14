@@ -1,0 +1,32 @@
+{
+  "session_name": "20260606_185711",
+  "labels": [
+    "supplies",
+    "vehicle",
+    "weapon"
+  ],
+  "train_ratio": 0.7,
+  "val_ratio": 0.15,
+  "test_ratio": 0.15,
+  "seed": 20260423,
+  "counts": {
+    "supplies": {
+      "total": 200,
+      "train": 140,
+      "val": 30,
+      "test": 30
+    },
+    "vehicle": {
+      "total": 200,
+      "train": 140,
+      "val": 30,
+      "test": 30
+    },
+    "weapon": {
+      "total": 200,
+      "train": 140,
+      "val": 30,
+      "test": 30
+    }
+  }
+}

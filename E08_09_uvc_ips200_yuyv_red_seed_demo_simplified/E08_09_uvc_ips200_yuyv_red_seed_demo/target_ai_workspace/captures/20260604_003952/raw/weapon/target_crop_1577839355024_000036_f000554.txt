@@ -1,0 +1,17 @@
+frame_id=554
+assigned_label=weapon
+rect=135,90,22,6
+rect_x=135
+rect_y=90
+rect_w=22
+rect_h=6
+crop_w=80
+crop_h=54
+found=1
+target_roi_valid=1
+ai_attempted=1
+ai_model_ready=1
+ai_valid=1
+ai_class_id=1
+ai_label=vehicle
+ai_confidence=0.999307

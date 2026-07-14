@@ -1,0 +1,9 @@
+zf_driver_pit
+[capture] start label=supplies step=1 interval_ms=150 max=200
+[capture] viewer=enabled ip=192.168.5.33 port=19090 frame_step=1 meta_step=1 crop_bottom_rows=65 target_ai_interval_ms=0
+[capture] save_dir=/home/root/target_images/raw/supplies/
+find uvc camera Successfully. backend=V4L2 mmap, pixel_format=YUYV, capture_resolution=320x240, output_resolution=320x240, output_mode=direct_raw_yuyv
+get uvc width = 320
+get uvc height = 240
+get uvc fps = 90
+crop_bottom_rows : 65

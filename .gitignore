@@ -1,0 +1,17 @@
+# Python virtual environment
+.venv*/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Codex backups
+.codex_backup*/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

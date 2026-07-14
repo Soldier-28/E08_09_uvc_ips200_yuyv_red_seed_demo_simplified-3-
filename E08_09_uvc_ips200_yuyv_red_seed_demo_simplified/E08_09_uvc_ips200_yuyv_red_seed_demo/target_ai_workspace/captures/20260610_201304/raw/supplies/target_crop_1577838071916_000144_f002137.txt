@@ -1,0 +1,17 @@
+frame_id=2137
+assigned_label=supplies
+rect=144,145,7,16
+rect_x=144
+rect_y=145
+rect_w=7
+rect_h=16
+crop_w=80
+crop_h=80
+found=1
+target_roi_valid=1
+ai_attempted=1
+ai_model_ready=1
+ai_valid=1
+ai_class_id=2
+ai_label=weapon
+ai_confidence=0.999319
