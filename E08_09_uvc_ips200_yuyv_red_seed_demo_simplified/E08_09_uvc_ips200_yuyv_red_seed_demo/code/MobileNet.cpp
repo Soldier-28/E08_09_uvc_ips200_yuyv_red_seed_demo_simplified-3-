@@ -99,7 +99,7 @@ ncnn::UnlockedPoolAllocator &tiny_classifier_workspace_allocator()
 /**
  * 实现说明：
  * 1. 把线程局部输入缓冲包装成 NCNN `Mat`，供后续预处理直接写入。
- * 2. 张量维度固定为 `60x60x3`，元素类型为 `float`。
+ * 2. 张量维度固定为 `64x64x3`，元素类型为 `float`。
  * 注意：返回的 `Mat` 只是视图，不会重新分配底层缓冲。
  * 副作用：复用线程局部输入缓冲。
  */
