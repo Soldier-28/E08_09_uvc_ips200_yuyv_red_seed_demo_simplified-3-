@@ -316,10 +316,24 @@ fi
 
 mkdir -p "${OUT_DIR}" || error_exit "无法创建 out 目录"
 
+# 自动检测：如果 git HEAD 变了，说明代码版本已切换，必须清理旧 .o 避免链接错误。
+GIT_HEAD_STAMP="${OUT_DIR}/.git_head_stamp"
+CURRENT_GIT_HEAD="$(cd "${PROJ_DIR}" && git rev-parse HEAD 2>/dev/null || echo 'no-git')"
 if [ "${CLEAN_BUILD}" = "1" ]; then
     info_echo "开始清理 out 目录"
     clean_out_dir
-elif [ -f "${OUT_DIR}/CMakeCache.txt" ]; then
+elif [ -f "${GIT_HEAD_STAMP}" ]; then
+    STORED_HEAD="$(cat "${GIT_HEAD_STAMP}")"
+    if [ "${STORED_HEAD}" != "${CURRENT_GIT_HEAD}" ]; then
+        info_echo "检测到 git HEAD 变化（${STORED_HEAD:0:7} -> ${CURRENT_GIT_HEAD:0:7}），自动清理 out 目录"
+        clean_out_dir
+    fi
+else
+    info_echo "未找到 git HEAD 戳记，自动清理 out 目录以确保干净编译"
+    clean_out_dir
+fi
+
+if [ -f "${OUT_DIR}/CMakeCache.txt" ]; then
     CACHE_SOURCE_DIR="$(read_cmake_cache_value "CMAKE_HOME_DIRECTORY")"
     CACHE_BUILD_DIR="$(sed -n 's/^# For build in directory: //p' "${OUT_DIR}/CMakeCache.txt" | head -n 1)"
     CACHE_C_COMPILER="$(read_cmake_cache_value "CMAKE_C_COMPILER")"
@@ -347,6 +361,9 @@ fi
 
 info_echo "执行 cmake 配置"
 cmake -S "${USER_DIR}" -B "${OUT_DIR}" || error_exit "cmake 配置失败"
+
+# 编译成功后记录当前 git HEAD，下次代码版本变化时自动清理。
+echo "${CURRENT_GIT_HEAD}" > "${GIT_HEAD_STAMP}"
 
 info_echo "开始 make -j${MAKE_JOBS}"
 make -C "${OUT_DIR}" -j"${MAKE_JOBS}" || error_exit "make 编译失败"

@@ -519,13 +519,13 @@ int main(int argc, char *argv[])
     bool enable_viewer = true;
     bool enable_control_thread = true;
     bool enable_target_detect = true;
-    bool enable_auto_exposure = true;
+    bool enable_auto_exposure = false;
     std::string viewer_ip = VIEWER_IP_DEFAULT;
     uint32_t viewer_port = VIEWER_PORT_DEFAULT;
     uint32_t viewer_frame_step = VIEWER_FRAME_STEP_DEFAULT;
     size_t chunk_size_bytes = FAST_VIEWER_CHUNK_SIZE_DEFAULT;
     uint32_t metadata_step = FAST_VIEWER_METADATA_STEP_DEFAULT;
-    uint32_t manual_exposure_value = UVC_DEFAULT_EXPOSURE;
+    uint32_t manual_exposure_value = 60;
     uint32_t crop_bottom_rows = 65U;
     uint32_t target_ai_interval_ms = 0U;
     std::string target_ai_model_prefix = TinyClassifier_GetModelPrefix();
@@ -908,7 +908,7 @@ int main(int argc, char *argv[])
     motor_init();
 
     // --- 风扇开关：true=用风扇，false=不用 ---
-    constexpr bool kUseFan = true;
+    constexpr bool kUseFan = false;
     if (kUseFan) {
         struct pwm_info esc_info;
         esc_pwm.get_dev_info(&esc_info);

@@ -1011,6 +1011,7 @@ Red_Target_t Find_Target_Board_From_YUYV(
 
     int seed_y = -1;
     int seed_x = -1;
+    bool seed_from_no_lane_fallback = false;
     const int corridor_bottom = effective_bottom_row_for_target(lane_snapshot);
     TargetLaneBoundsCache lane_bounds_cache{};
     build_lane_bounds_cache(lane_snapshot, &lane_bounds_cache);
@@ -1058,6 +1059,27 @@ Red_Target_t Find_Target_Board_From_YUYV(
             corridor_bottom,
             &seed_y,
             &seed_x);
+    }
+
+    // 近距离兜底：目标板太大时会超出车道边界，前两次搜索被 lane_bounds 裁剪
+    // 导致找不到种子或连通域被切碎。这里再做一次不限制车道边界的全局搜索。
+    if (seed_y < 0)
+    {
+        find_seed_pixel_in_window(
+            frame_yuyv,
+            frame_stride_bytes,
+            nullptr,  // 不传 lane_snapshot，强制 estimate_lane_bounds 返回全宽
+            nullptr,  // 不传 lane_bounds_cache
+            0,
+            kFrameWidth - 1,
+            TARGET_CORRIDOR_Y_TOP,
+            corridor_bottom,
+            &seed_y,
+            &seed_x);
+        if (seed_y >= 0)
+        {
+            seed_from_no_lane_fallback = true;
+        }
     }
     perf_stage_accumulator_add(
         perf_acc,
@@ -1123,7 +1145,7 @@ Red_Target_t Find_Target_Board_From_YUYV(
             {
                 continue;
             }
-            if (lane_bounds_cache.ready)
+            if (!seed_from_no_lane_fallback && lane_bounds_cache.ready)
             {
                 const size_t lane_row = static_cast<size_t>(py);
                 if ((px < lane_bounds_cache.left_bound[lane_row]) ||
