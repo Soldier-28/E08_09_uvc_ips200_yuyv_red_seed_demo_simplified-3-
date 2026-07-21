@@ -6,7 +6,7 @@
 #include <cmath>     // 使用 fabs 做陀螺仪角速度死区判断。
 
 zf_device_imu imu_dev; // IMU 设备对象：后续通过 imu_dev.init() 初始化，通过 imu_dev.get_gyro_z() 读取 Z 轴角速度。
-float AimSpeed = 350.0f;
+float AimSpeed = 250.0f;
 // float AimSpeed = 320.0f;   // 基础目标速度：速度环目标值为 320，单位跟 encoder_readvuale() 计算出的 motor.speed_average 保持一致。
 int64_t total_encoder = 0; // 累计编码器值：每个控制周期累加滤波后的平均速度，用于记录车辆累计行进量。
 

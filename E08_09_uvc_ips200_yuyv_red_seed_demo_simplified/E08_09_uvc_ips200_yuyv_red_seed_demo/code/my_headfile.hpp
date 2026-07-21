@@ -25,7 +25,7 @@
 // 轮询类 printf 统一开关。
 // 默认关闭，避免逐帧 / 逐轮询日志持续刷屏；如需恢复调试，把值改成 1 即可。
 #ifndef POLL_PRINTF_ENABLED
-#define POLL_PRINTF_ENABLED 0
+#define POLL_PRINTF_ENABLED 1
 #endif
 
 #if POLL_PRINTF_ENABLED

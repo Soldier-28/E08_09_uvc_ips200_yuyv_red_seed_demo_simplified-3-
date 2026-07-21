@@ -16,7 +16,7 @@ MODEL_DIR="${PROJ_DIR}/model"
 # ================= 用户最常修改的网络参数 =================
 # 板卡 SSH 上传地址
 
-REMOTE_IP_DEFAULT="172.20.10.9"
+REMOTE_IP_DEFAULT="172.20.10.2"
 # 上位机 viewer 的电脑 IP 和 UDP 端口
 VIEWER_IP_DEFAULT="192.168.5.33"
 VIEWER_PORT_DEFAULT="19090"
@@ -112,7 +112,7 @@ show_usage() {
     echo "  --capture-step <n>"
     echo "  --capture-interval-ms <n>"
     echo "  --capture-max <n>"
-    echo "  --capture-target-label <supplies|vehicle|weapon>"
+    echo "  --capture-target-label <ambulance|armoured|explosive|firearms|first_aid_kit|telescope>"
     echo "  --target-ai-model-prefix <name>"
     echo "  --crop-bottom-rows <n>"
     echo "  --no-viewer                 关闭 UDP viewer 发送"

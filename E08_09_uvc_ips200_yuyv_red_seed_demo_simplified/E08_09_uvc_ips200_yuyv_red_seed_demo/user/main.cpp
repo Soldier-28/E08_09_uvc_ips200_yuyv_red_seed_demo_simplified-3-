@@ -25,6 +25,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <string>
 #include <thread>
 #include <vector>
@@ -40,7 +41,34 @@ namespace
     // Keep image cadence high enough for a smoother synced viewer while staying
     // under the measured board-side CPU headroom.
     constexpr uint32_t VIEWER_FRAME_STEP_DEFAULT = 1;
-    constexpr std::array<const char *, 3> kCaptureTargetLabels = {"supplies", "vehicle", "weapon"};
+    constexpr std::array<const char *, 6> kCaptureTargetLabels = {"ambulance", "armoured", "explosive", "firearms", "first_aid_kit", "telescope"};
+
+    // 根据小类名返回 "大类/小类" 格式，如 "vehicle/ambulance"。
+    const char *resolve_label_with_broad_category(const char *fine_label)
+    {
+        if ((nullptr == fine_label) || ('\0' == fine_label[0]))
+        {
+            return "-";
+        }
+        // 小类名 -> 大类名 映射
+        static const std::map<std::string, std::string> kFineToBroad = {
+            {"ambulance",    "vehicle"},
+            {"armoured",     "vehicle"},
+            {"explosive",    "weapon"},
+            {"firearms",     "weapon"},
+            {"first_aid_kit","supplies"},
+            {"telescope",    "supplies"},
+        };
+        auto it = kFineToBroad.find(fine_label);
+        if (it == kFineToBroad.end())
+        {
+            return fine_label;
+        }
+        // 静态缓冲区，非线程安全但本处仅主线程调用
+        static thread_local char buf[128];
+        std::snprintf(buf, sizeof(buf), "%s/%s", it->second.c_str(), fine_label);
+        return buf;
+    }
 
     struct system_cpu_sample
     {
@@ -429,7 +457,7 @@ namespace
                   << "  --capture-step <n>        save one crop every n detections, default: 1\n"
                   << "  --capture-interval-ms <n> minimum interval between saved crops in milliseconds, default: 0(disabled)\n"
                   << "  --capture-max <n>         stop after saving n crop images, default: 0(unlimited)\n"
-                  << "  --capture-target-label <label>  assign captured samples to supplies|vehicle|weapon\n"
+                  << "  --capture-target-label <label>  assign captured samples to ambulance|armoured|explosive|firearms|first_aid_kit|telescope\n"
                   << "  --no-control-thread       disable car control thread for pure vision benchmark\n"
                   << "  --no-target-detect        disable red target detection for stability benchmark\n"
                   << "  --dump-target-prefix <p>  dump one raw frame/mask/crop for target debug\n"
@@ -505,7 +533,7 @@ int main(int argc, char *argv[])
     uint32_t target_sample_capture_step = 1U;
     uint32_t target_sample_capture_interval_ms = 0U;
     uint32_t target_sample_capture_max = 0U;
-    std::string target_sample_capture_label = "weapon";
+    std::string target_sample_capture_label = "ambulance";
     std::string dump_target_prefix;
 
     // -------------------- 2. 解析命令行参数 --------------------
@@ -769,7 +797,7 @@ int main(int argc, char *argv[])
 
             if (!parse_capture_target_label(argv[++arg_index], target_sample_capture_label))
             {
-                std::cerr << "invalid --capture-target-label value, use supplies|vehicle|weapon" << std::endl;
+                std::cerr << "invalid --capture-target-label value, use ambulance|armoured|explosive|firearms|first_aid_kit|telescope" << std::endl;
                 return -1;
             }
         }
@@ -882,7 +910,7 @@ int main(int argc, char *argv[])
         system_delay_ms(2000);
 
         printf("[main] ESC ramping up: 0%% -> 15%% (duty 500 -> 600)\n");
-        for (uint16 duty = 500; duty <= 575; duty += 5) {
+        for (uint16 duty = 500; duty <= 615; duty += 5) {
             esc_pwm.set_duty(duty);
             float pct = (float)(duty - 500) / 5.0f;
             printf("  duty=%u (%.0f%%) \r\n", duty, pct);
@@ -1137,7 +1165,7 @@ int main(int argc, char *argv[])
                           << "[AI] frame=" << target_ai_frame_id
                           << " valid=" << (target_ai_valid ? 1 : 0)
                           << " class_id=" << target_ai_class_id
-                          << " label=" << ((target_ai_label[0] != '\0') ? target_ai_label : "-")
+                          << " label=" << resolve_label_with_broad_category(target_ai_label)
                           << " confidence=" << target_ai_confidence
                           << " accuracy=" << (target_ai_confidence * 100.0f) << "%"
                           << std::endl;
@@ -1199,7 +1227,7 @@ int main(int argc, char *argv[])
                     std::cout << "target_ai frame=" << target_ai_frame_id
                               << " valid=" << (target_ai_valid ? 1 : 0)
                               << " class_id=" << target_ai_class_id
-                              << " label=" << ((target_ai_label[0] != '\0') ? target_ai_label : "-")
+                              << " label=" << resolve_label_with_broad_category(target_ai_label)
                               << " conf=" << target_ai_confidence
                               << " samples_saved=" << target_get_sample_capture_saved_count()
                               << std::endl;

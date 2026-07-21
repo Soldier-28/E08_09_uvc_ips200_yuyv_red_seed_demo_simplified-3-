@@ -1,0 +1,6 @@
+ambulance
+armoured
+explosive
+firearms
+first_aid_kit
+telescope

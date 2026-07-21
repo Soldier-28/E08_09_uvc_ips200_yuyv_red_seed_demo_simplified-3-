@@ -77,10 +77,12 @@ namespace
     // extra memcpy is cheap and avoids sending an all-zero RGB buffer.
     constexpr bool kTargetPublishRgbCropToGlobal = true;
     // 绕行决策参数。
-    // TinyClassifier 的 class_id 直接作为模型 id 使用：0 右绕，1 直行，2 左。
-    constexpr int kTargetBypassLeftModelId = 2;
-    constexpr int kTargetBypassRightModelId = 0;
-    constexpr int kTargetBypassStraightModelId = 1;
+    // 6 小类映射：ambulance(0)/armoured(1) 直行,
+    //             explosive(2)/firearms(3) 左绕,
+    //             first_aid_kit(4)/telescope(5) 右绕。
+    constexpr int kTargetBypassLeftModelIds[] = {2, 3};
+    constexpr int kTargetBypassRightModelIds[] = {4, 5};
+    constexpr int kTargetBypassStraightModelIds[] = {0, 1};
     constexpr int kTargetDetectStableFramesRequired = 2;
     constexpr int kTargetLostFramesTolerance = 3;
     constexpr bool kTargetEnableFastSteerBoost = false;
@@ -144,22 +146,32 @@ namespace
     /**
      * 实现说明：
      * 1. 根据当前模型 id 解析目标绕行方向。
-     * 2. id=0 左绕，id=1 右绕，id=2 直行；无有效 AI 结果时不触发绕行。
+     * 2. ambulance(0)/armoured(1) 直行，explosive(2)/firearms(3) 左绕，
+     *    first_aid_kit(4)/telescope(5) 右绕；无有效 AI 结果时不触发绕行。
      */
     target_bypass_turn_dir_e resolve_bypass_turn_dir()
     {
         const int model_id = resolve_target_ai_model_id();
-        if (model_id == kTargetBypassLeftModelId)
+        for (int id : kTargetBypassLeftModelIds)
         {
-            return BYPASS_TURN_LEFT;
+            if (model_id == id)
+            {
+                return BYPASS_TURN_LEFT;
+            }
         }
-        if (model_id == kTargetBypassRightModelId)
+        for (int id : kTargetBypassRightModelIds)
         {
-            return BYPASS_TURN_RIGHT;
+            if (model_id == id)
+            {
+                return BYPASS_TURN_RIGHT;
+            }
         }
-        if (model_id == kTargetBypassStraightModelId)
+        for (int id : kTargetBypassStraightModelIds)
         {
-            return BYPASS_TURN_NONE;
+            if (model_id == id)
+            {
+                return BYPASS_TURN_NONE;
+            }
         }
         return BYPASS_TURN_NONE;
     }
@@ -1126,25 +1138,31 @@ namespace
     /**
      * 实现说明：
      * 1. 把后台线程给出的 AI 分类结果同步到全局可读状态。
-     * 2. 若本帧未尝试分类或模型不可用，则主动清空外部展示字段。
+     * 2. 有结果时更新并记录帧号；无结果时保留旧值，超 90 帧后清零避免永久显示过期结果。
      */
     void apply_target_ai_result(uint32_t frame_id, const TargetAsyncAiResult &ai_result)
     {
+        static uint32_t s_last_ai_result_frame = 0;
         target_ai_frame_id = frame_id;
 
-        if (!ai_result.attempted || !ai_result.classification.model_ready)
+        if (ai_result.attempted && ai_result.classification.model_ready)
+        {
+            s_last_ai_result_frame = frame_id;
+            target_ai_valid = ai_result.classification.valid;
+            target_ai_class_id = ai_result.classification.class_id;
+            target_ai_confidence = ai_result.classification.confidence;
+            copy_target_ai_label(ai_result.classification.label);
+            return;
+        }
+
+        // 无新结果时暂不清空，给 1 秒打印窗口留时间。
+        if (frame_id - s_last_ai_result_frame > 90U)
         {
             target_ai_valid = false;
             target_ai_class_id = -1;
             target_ai_confidence = 0.0f;
             target_ai_label[0] = '\0';
-            return;
         }
-
-        target_ai_valid = ai_result.classification.valid;
-        target_ai_class_id = ai_result.classification.class_id;
-        target_ai_confidence = ai_result.classification.confidence;
-        copy_target_ai_label(ai_result.classification.label);
     }
 
     /**

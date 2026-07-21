@@ -19,10 +19,10 @@
 
 namespace
 {
-constexpr int kModelInputSize = 64;
+constexpr int kModelInputSize = 60;
 constexpr int kModelThreadsDefault = 1;
 constexpr int kModelOpenmpBlocktimeDefault = 0;
-constexpr float kMinAcceptProb = 0.55f;
+constexpr float kMinAcceptProb = 0.75f;
 
 constexpr char kModelPrefixDefault[] = "tiny_classifier_fp32";
 constexpr char kModelParamSuffix[] = ".ncnn.param";
